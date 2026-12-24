@@ -1002,7 +1002,7 @@
        "Local" continua funcionando 100% offline sem isso, então carregar daqui não quebra
        quem usa o Planner sem internet (o script falha silenciosamente e IPP.cloudSync.init()
        detecta e desliga o modo nuvem — ver cloudSync.js). -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+  <script src="vendor/supabase.js" defer></script>
 </head>
 
 <body>
@@ -11806,13 +11806,24 @@
         return { enviados, conflitos: conflitos.length, idsConflito: conflitos };
       }
 
+      // A API devolve no máximo 1.000 linhas por consulta. Sem paginar, carteiras maiores
+      // chegavam cortadas, sem nenhum aviso.
+      async function lerTudo(tabela, colunas, chave) {
+        const c = getClient(), PAGINA = 1000, linhas = [];
+        for (let ini = 0; ; ini += PAGINA) {
+          const { data, error } = await c.from(tabela).select(colunas).order(chave).range(ini, ini + PAGINA - 1);
+          if (error) throw error;
+          linhas.push(...(data || []));
+          if (!data || data.length < PAGINA) return linhas;
+        }
+      }
+
       async function baixarStore(storeName) {
         const c = getClient();
         if (!c || !sessaoAtual) throw new Error('Entre no modo nuvem antes de sincronizar.');
         const mapa = MAPA_TABELAS[storeName];
         if (!mapa) return { recebidos: 0, pulado: true };
-        const { data, error } = await c.from(mapa.tabela).select('data, version');
-        if (error) throw error;
+        const data = await lerTudo(mapa.tabela, 'data, version', 'id');
         // _cloudVersion viaja junto com o registro local — é o que permite detectar conflito
         // na próxima vez que ENVIAR (ver enviarStore acima). Não é um campo de negócio, é
         // controle interno de sincronização — mesma ideia de updated_at, só que pra isso.
@@ -11862,7 +11873,7 @@
         const resultado = {};
         for (const [storeName, mapa] of Object.entries(MAPA_APRENDIZADO)) {
           try {
-            const { data, error } = await c.from(mapa.tabela).select('*');
+            const data = await lerTudo(mapa.tabela, '*', 'key'); const error = null;
             if (error) throw error;
             const linhas = (data || []).map(mapa.doRegistro);
             if (linhas.length) await IPP.db.putAll(storeName, linhas);
