@@ -408,7 +408,7 @@
        grade, em largura total — dividir eles em coluna estreita ficaria espremido. */
     .admin-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(600px, 100%), 1fr));
       gap: var(--sp-4);
       max-width: 1400px;
       margin: 0 auto var(--sp-4);
@@ -997,6 +997,80 @@
     .baseline-chip{padding:3px 8px;border-radius:var(--r-sm);font-size:10.5px;font-weight:600;border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:all .12s}
     .baseline-chip.active{background:var(--purple);border-color:var(--purple);color:#fff}
     .baseline-chip:hover:not(.active){border-color:var(--purple);color:var(--purple)}
+
+    /* ═══════════ POLIMENTO DE ALINHAMENTO (revisão 25/12/2026) ═══════════
+       Só CSS, sem mexer em lógica. Três causas reais de desalinhamento achadas:
+       1) fonte 'Inter' nunca é carregada (arquivo único/offline) e a pilha não tinha fonte de
+          emoji — cada emoji caía numa fonte diferente e ficava com tamanho/linha base
+          diferente (ícones "desalinhados" nos botões e abas);
+       2) a barra superior tem altura fixa (58px) mas o menu tinha flex-wrap: wrap — em telas
+          médias (≈761–1900px) as 18 abas quebravam de linha e vazavam da barra;
+       3) a tela de Administração misturava cards de 640px, 900px e 1400px, centralizados —
+          cada card com uma largura diferente. */
+    :root {
+      --font: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    }
+    body { text-rendering: optimizeLegibility; font-variant-numeric: tabular-nums; }
+    h1, h2, h3, h4 { line-height: 1.25; }
+
+    /* (2) menu superior: uma linha só, rola na horizontal em vez de quebrar e vazar */
+    .topbar-left { flex: 1 1 auto; }
+    .view-switch { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; min-width: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .view-switch::-webkit-scrollbar { display: none; }
+    .view-switch button, .range-switch button { white-space: nowrap; flex-shrink: 0; line-height: 1.2; }
+    .range-switch { flex-wrap: nowrap; }
+    .topbar-right { flex-shrink: 0; }
+    .topbar-brand { flex-shrink: 0; }
+    @media (min-width: 761px) {
+      .view-switch { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%); }
+      .view-switch.no-overflow { -webkit-mask-image: none; mask-image: none; }
+    }
+    @media (max-width: 760px) {
+      .view-switch { overflow-x: hidden; overflow-y: auto; flex-wrap: nowrap; }
+      .view-switch button { flex-shrink: 1; }
+    }
+
+    /* (1) ícones/emoji: mesma linha base e mesma altura em botões, abas, chips e cabeçalhos */
+    .btn, .view-switch button, .range-switch button, .badge, .icon-btn, .modal-header > span, .card-header, .admin-section-title {
+      font-feature-settings: "tnum" 1;
+    }
+    .btn { justify-content: center; line-height: 1.25; min-height: 36px; white-space: nowrap; }
+    .btn.sm, .btn.small { min-height: 28px; padding: 5px 11px; }
+    .icon-btn { flex-shrink: 0; line-height: 1; font-size: 15px; }
+    .modal-header > span, .card-header > span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+    .modal-close { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-sm); flex-shrink: 0; transition: background .15s, color .15s; }
+    .modal-close:hover { background: var(--surface-2); color: var(--text); }
+
+    /* barras de ferramentas: tudo com a mesma altura e centralizado na vertical */
+    .view-toolbar { row-gap: 8px; }
+    .view-toolbar > * { align-self: center; }
+    .view-toolbar select.field, .view-toolbar input.field { min-height: 36px; }
+    select.field, input.field, textarea.field { min-height: 36px; font-family: inherit; }
+    textarea.field {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-sm);
+      background: var(--surface); color: var(--text); font-size: 12.5px; line-height: 1.45; resize: vertical;
+    }
+    textarea.field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+    input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); vertical-align: middle; }
+    .check-row input { flex-shrink: 0; margin: 0; }
+
+    /* (3) Administração: todos os blocos com a MESMA largura e alinhados à esquerda */
+    #email-config-view .view-body > .card,
+    #email-config-view .view-body > details.card,
+    #email-config-view .view-body > div[style*="max-width:900px"] {
+      width: 100%; max-width: 1400px; margin-left: auto; margin-right: auto;
+    }
+    #email-config-view .view-body > div[style*="max-width:900px"] { max-width: 1400px !important; }
+    #email-config-view .view-body > div[style*="max-width:900px"] > .card { max-width: none !important; }
+    #email-config-view .view-body > div[style*="max-width:900px"] > .card:first-child { flex: 1 1 340px; }
+    #email-config-view .view-body > div[style*="max-width:900px"] > .card:last-child { flex: 2 1 420px; }
+    #email-config-view .view-body > .admin-grid { width: 100%; }
+    @media (max-width: 1280px) { .admin-grid { grid-template-columns: 1fr; } }
+
+    /* cartões de KPI e tabelas: números alinhados em coluna */
+    table td, table th { vertical-align: middle; }
+    th { font-weight: 700; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   </style>
   <!-- Supabase JS (client oficial) — só usado no modo "Corporativo (nuvem)" de login; o modo
        "Local" continua funcionando 100% offline sem isso, então carregar daqui não quebra
@@ -3057,22 +3131,22 @@
         for (const p of problemas) {
           if (p.tipo === 'bloco_sem_tarefa') {
             IPP.store.removeBloco(p.id);
-            await IPP.db.remove('blocos', p.id);
+            await IPP.db.removeSync('blocos', p.id);
             corrigidos++;
           } else if (p.tipo === 'bloco_sem_recurso') {
             const b = blocos.find(x => x.id === p.id);
             if (b) { b.recursoId = null; IPP.store.upsertBloco(b); await IPP.db.put('blocos', b); corrigidos++; }
           } else if (p.tipo === 'dependencia_orfa') {
             IPP.store.removeDependency(p.id);
-            await IPP.db.remove('dependencies', p.id);
+            await IPP.db.removeSync('dependencies', p.id);
             corrigidos++;
           } else if (p.tipo === 'alocacao_sem_tarefa' || p.tipo === 'alocacao_sem_recurso') {
             IPP.store.removeAlocacaoEspecial(p.id);
-            await IPP.db.remove('alocacoesEspeciais', p.id);
+            await IPP.db.removeSync('alocacoesEspeciais', p.id);
             corrigidos++;
           } else if (p.tipo === 'apontamento_sem_tarefa') {
             IPP.store.removeApontamento(p.id);
-            await IPP.db.remove('apontamentos', p.id);
+            await IPP.db.removeSync('apontamentos', p.id);
             corrigidos++;
           } else if (p.tipo === 'baseline_ativa_orfa') {
             IPP.store.setActiveBaseline(null);
@@ -3314,6 +3388,19 @@
         } catch (e) { console.warn('[db] remove via IndexedDB falhou:', storeName, e); }
       }
 
+      // Exclusão de UMA pessoa, de UM registro específico (P0 da auditoria: exclusão local
+      // "ressuscitava" ao sincronizar, porque só sumia daqui, nunca da nuvem). Usa isso
+      // (não `remove` puro) em qualquer botão de excluir que o usuário aciona — NÃO usa
+      // isso no "Limpar dados" em massa (esse continua só local, de propósito: é um reset
+      // do navegador de quem clicou, não deveria apagar o trabalho de todo mundo na nuvem).
+      async function removeSync(storeName, key) {
+        await remove(storeName, key);
+        if (window.IPP && window.IPP.cloudSync) {
+          try { await window.IPP.cloudSync.excluirRegistroNuvem(storeName, key); }
+          catch (e) { console.warn('[db] removeSync: exclusão local ok, mas não propagou pra nuvem:', storeName, key, e); }
+        }
+      }
+
       async function clear(storeName) {
         memStore(storeName).clear();
         if (memoryFallback || !dbInstance) return;
@@ -3349,7 +3436,7 @@
 
       window.IPP = window.IPP || {};
       window.IPP.db = {
-        open, getAll, get, putAll, put, remove, clear, setUser,
+        open, getAll, get, putAll, put, remove, removeSync, clear, setUser,
         isMemoryFallback: () => memoryFallback, dumpAll, restoreAll,
       };
     })();
@@ -3398,15 +3485,42 @@
           if (calRow && Array.isArray(calRow.value) && calRow.value.length) calendarios = calRow.value;
           if (ferRow && Array.isArray(ferRow.value)) feriados = ferRow.value;
         } catch (e) { console.warn('[calendarEngine] falha ao carregar configuração salva, usando padrão:', e); }
+
+        // Item 2 da auditoria: calendário compartilhado da organização tem prioridade sobre
+        // o cache local — sem isso, dois navegadores diferentes podiam calcular a MESMA OM
+        // com resultado diferente (turno/feriado configurado só num dos dois). Se a nuvem
+        // não tiver nada configurado ainda (organização nova, ninguém salvou), mantém o que
+        // já carregou do cache local acima — não substitui por vazio.
+        if (window.IPP && window.IPP.cloudSync && window.IPP.cloudSync.sessao()) {
+          try {
+            const daNuvem = await window.IPP.cloudSync.buscarCalendarioNuvem();
+            if (daNuvem) {
+              if (Array.isArray(daNuvem.calendarios) && daNuvem.calendarios.length) calendarios = daNuvem.calendarios;
+              if (Array.isArray(daNuvem.feriados)) feriados = daNuvem.feriados;
+              // Guarda uma cópia local também — pra continuar funcionando offline na
+              // próxima vez, mesmo sem conexão nesse momento.
+              await IPP.db.put('settings', { key: STORAGE_KEY_CAL, value: calendarios });
+              await IPP.db.put('settings', { key: STORAGE_KEY_FER, value: feriados });
+            }
+          } catch (e) { console.warn('[calendarEngine] falha ao buscar calendário da nuvem, seguindo com o cache local:', e); }
+        }
       }
 
       async function salvarCalendarios() {
         await IPP.db.put('settings', { key: STORAGE_KEY_CAL, value: calendarios });
         IPP.bus.emit('calendarios:changed', calendarios);
+        if (window.IPP && window.IPP.cloudSync && window.IPP.cloudSync.sessao()) {
+          try { await window.IPP.cloudSync.salvarCalendarioNuvem(calendarios, feriados); }
+          catch (e) { console.warn('[calendarEngine] salvou local, mas não propagou pra nuvem:', e); }
+        }
       }
       async function salvarFeriados() {
         await IPP.db.put('settings', { key: STORAGE_KEY_FER, value: feriados });
         IPP.bus.emit('feriados:changed', feriados);
+        if (window.IPP && window.IPP.cloudSync && window.IPP.cloudSync.sessao()) {
+          try { await window.IPP.cloudSync.salvarCalendarioNuvem(calendarios, feriados); }
+          catch (e) { console.warn('[calendarEngine] salvou local, mas não propagou pra nuvem:', e); }
+        }
       }
 
       function listarCalendarios() { return calendarios.slice(); }
@@ -6496,7 +6610,7 @@
 
       function removerBloco(id) {
         IPP.store.removeBloco(id);
-        IPP.db.remove('blocos', id);
+        IPP.db.removeSync('blocos', id);
       }
 
       async function removeResourceUI(id) {
@@ -6507,7 +6621,7 @@
         blocos.filter(b => b.recursoId === id).forEach(b => { b.recursoId = null; IPP.db.put('blocos', b); });
         IPP.store.setBlocos(blocos.slice());
         IPP.store.removeResource(id);
-        await IPP.db.remove('resources', id);
+        await IPP.db.removeSync('resources', id);
       }
 
       IPP.bus.on('tasks:changed', () => { if (IPP.store.getState().view === 'board') renderBoard(); });
@@ -7707,7 +7821,7 @@
           const removerId = final._removerId; delete final._removerId;
           IPP.store.upsertBloco(final);
           IPP.db.put('blocos', final);
-          if (removerId) { IPP.store.removeBloco(removerId); IPP.db.remove('blocos', removerId); }
+          if (removerId) { IPP.store.removeBloco(removerId); IPP.db.removeSync('blocos', removerId); }
           if (task) sincronizarDependenciasPorTexto(task);
           if (task) IPP.board.propagarSeAtivo(task.id);
           if (task && calSel) {
@@ -7727,7 +7841,7 @@
           const id = backdrop.dataset.blocoId;
           if (!id) { close(); return; }
           IPP.store.removeBloco(id);
-          IPP.db.remove('blocos', id);
+          IPP.db.removeSync('blocos', id);
           close();
           render();
           if (IPP.board) IPP.board.renderBoard();
@@ -7879,7 +7993,7 @@
           delete final._removerId;
           IPP.store.upsertBloco(final);
           IPP.db.put('blocos', final);
-          if (removerId) { IPP.store.removeBloco(removerId); IPP.db.remove('blocos', removerId); }
+          if (removerId) { IPP.store.removeBloco(removerId); IPP.db.removeSync('blocos', removerId); }
           dragCtx = null;
           render();
         };
@@ -7966,7 +8080,7 @@
 
       async function remover(depId) {
         IPP.store.removeDependency(depId);
-        await IPP.db.remove('dependencies', depId);
+        await IPP.db.removeSync('dependencies', depId);
         renderLists();
         if (IPP.gantt) IPP.gantt.render();
         if (IPP.board) IPP.board.renderBoard();
@@ -9341,7 +9455,7 @@
           lista.querySelectorAll('[data-remove-apontamento]').forEach(btn => {
             btn.addEventListener('click', async () => {
               IPP.store.removeApontamento(btn.dataset.removeApontamento);
-              await IPP.db.remove('apontamentos', btn.dataset.removeApontamento);
+              await IPP.db.removeSync('apontamentos', btn.dataset.removeApontamento);
               renderLista();
             });
           });
@@ -9872,7 +9986,7 @@
 
       async function removeRuleUI(id) {
         IPP.store.removeRule(id);
-        await IPP.db.remove('rules', id);
+        await IPP.db.removeSync('rules', id);
         renderRulesList();
       }
 
@@ -11755,6 +11869,82 @@
         camposCustomizados: { tabela: 'campos_customizados', colunas: r => ({ nome: r.nome, tipo: r.tipo }) },
       };
 
+      // Propaga exclusão local pra nuvem (P0 da auditoria: exclusão local não sumia da
+      // nuvem — quem baixasse depois via a OM/recurso "ressuscitar"). Soft delete (marca
+      // deleted_at), mesma linha que a limpeza automática já usa — não apaga de vez na
+      // hora, dá janela de recuperação, e a política de leitura já filtra isso sozinha.
+      async function excluirRegistroNuvem(storeName, id) {
+        const c = getClient();
+        if (!c || !sessaoAtual) return; // modo local — nada pra propagar
+        const mapa = MAPA_TABELAS[storeName];
+        if (!mapa) return; // store sem tabela própria na nuvem (ex.: eventos, ganttTitulos)
+        try {
+          await c.from(mapa.tabela).update({ deleted_at: new Date().toISOString(), updated_by: sessaoAtual.user.id }).eq('id', id);
+        } catch (e) {
+          console.warn('[cloudSync] não consegui propagar a exclusão pra nuvem:', storeName, id, e);
+        }
+      }
+
+      // Item 2 da auditoria: calendário totalmente no Supabase — antes cada navegador podia
+      // ter turnos/feriados DIFERENTES pra mesma organização, dando resultado de cálculo
+      // diferente pra cada planejador na mesma OM. Qualquer pessoa da organização LÊ; só
+      // admin EDITA (mesma assimetria de permissão de outras configurações compartilhadas).
+      async function buscarCalendarioNuvem() {
+        const c = getClient();
+        if (!c || !sessaoAtual) return null;
+        const perfil = sessaoAtual.profile;
+        if (!perfil || !perfil.organizacao_id) return null;
+        const { data, error } = await c.from('organizacao_calendario').select('*').eq('organizacao_id', perfil.organizacao_id).maybeSingle();
+        if (error) throw error;
+        return data;
+      }
+      async function salvarCalendarioNuvem(calendarios, feriados) {
+        const c = getClient();
+        if (!c || !sessaoAtual) throw new Error('Entre no modo nuvem antes.');
+        const perfil = sessaoAtual.profile;
+        if (!perfil || !perfil.organizacao_id) throw new Error('Sem organização atribuída.');
+        const { error } = await c.from('organizacao_calendario').upsert({
+          organizacao_id: perfil.organizacao_id, calendarios, feriados,
+          updated_by: sessaoAtual.user.id, updated_at: new Date().toISOString(),
+        }, { onConflict: 'organizacao_id' });
+        if (error) throw error;
+        return true;
+      }
+
+      // Item 2 da auditoria: áreas do sistema totalmente no Supabase — a tabela `areas` já
+      // existia (fundação do isolamento multiempresa), mas a tela de Administração nunca
+      // tinha sido religada pra usar ela de verdade; ainda gerenciava só o catálogo local.
+      async function listarAreasNuvem() {
+        const c = getClient();
+        if (!c || !sessaoAtual) return [];
+        const perfil = sessaoAtual.profile;
+        if (!perfil || !perfil.organizacao_id) return [];
+        const { data, error } = await c.from('areas').select('nome').eq('organizacao_id', perfil.organizacao_id).order('nome');
+        if (error) throw error;
+        return (data || []).map(r => r.nome);
+      }
+      async function adicionarAreaNuvem(nome) {
+        const c = getClient();
+        if (!c || !sessaoAtual) throw new Error('Entre no modo nuvem antes.');
+        const perfil = sessaoAtual.profile;
+        if (!perfil || !perfil.organizacao_id) throw new Error('Sem organização atribuída.');
+        const { error } = await c.from('areas').insert({ nome, organizacao_id: perfil.organizacao_id, criado_por: sessaoAtual.user.id });
+        if (error) {
+          if (error.code === '23505') return false; // já existe (violação da chave primária) — não é erro de verdade
+          throw error;
+        }
+        return true;
+      }
+      async function removerAreaNuvem(nome) {
+        const c = getClient();
+        if (!c || !sessaoAtual) throw new Error('Entre no modo nuvem antes.');
+        const perfil = sessaoAtual.profile;
+        if (!perfil || !perfil.organizacao_id) throw new Error('Sem organização atribuída.');
+        const { error } = await c.from('areas').delete().eq('organizacao_id', perfil.organizacao_id).eq('nome', nome);
+        if (error) throw error;
+        return true;
+      }
+
       // ---- Bloqueio otimista real (P0 da auditoria de dados) ----
       // Antes disso, sincronizar sempre sobrescrevia sem checar nada — se duas pessoas
       // editassem a mesma OM entre uma sincronização e outra, quem enviasse por último
@@ -11823,13 +12013,28 @@
         if (!c || !sessaoAtual) throw new Error('Entre no modo nuvem antes de sincronizar.');
         const mapa = MAPA_TABELAS[storeName];
         if (!mapa) return { recebidos: 0, pulado: true };
-        const data = await lerTudo(mapa.tabela, 'data, version', 'id');
+        // lerTudo pagina de 1.000 em 1.000 (limite da API). IMPORTANTE: sem paginar, a lista vinha
+        // cortada e a reconciliação abaixo apagaria localmente tudo que passou da linha 1.000.
+        const data = await lerTudo(mapa.tabela, 'id, data, version', 'id');
         // _cloudVersion viaja junto com o registro local — é o que permite detectar conflito
         // na próxima vez que ENVIAR (ver enviarStore acima). Não é um campo de negócio, é
         // controle interno de sincronização — mesma ideia de updated_at, só que pra isso.
         const linhas = (data || []).map(r => ({ ...r.data, _cloudVersion: r.version }));
         if (linhas.length) await IPP.db.putAll(storeName, linhas);
-        return { recebidos: linhas.length };
+
+        // Reconciliação (P0 da auditoria de dados: exclusão feita por OUTRA pessoa nunca
+        // chegava até aqui — quem já tinha baixado antes continuava vendo o registro
+        // "fantasma" pra sempre). A política de leitura já esconde quem está com
+        // deleted_at preenchido, então "não veio nessa lista" já significa excluído (ou
+        // nunca existiu nesta organização). Só reconcilia quem JÁ tinha _cloudVersion —
+        // registro puramente novo, criado aqui e nunca sincronizado ainda, não é tocado,
+        // pra não apagar rascunho de ninguém por engano.
+        const idsNaNuvem = new Set((data || []).map(r => r.id));
+        const locais = await IPP.db.getAll(storeName);
+        const paraRemoverLocal = locais.filter(l => l._cloudVersion != null && !idsNaNuvem.has(l.id));
+        for (const l of paraRemoverLocal) await IPP.db.remove(storeName, l.id); // só local — a nuvem já decidiu isso, não precisa propagar de volta
+
+        return { recebidos: linhas.length, removidosLocalmente: paraRemoverLocal.length };
       }
 
       // changeLog não sincroniza pra cima/baixo igual as outras stores — cada linha vira um
@@ -11873,8 +12078,7 @@
         const resultado = {};
         for (const [storeName, mapa] of Object.entries(MAPA_APRENDIZADO)) {
           try {
-            const data = await lerTudo(mapa.tabela, '*', 'key'); const error = null;
-            if (error) throw error;
+            const data = await lerTudo(mapa.tabela, '*', 'key');
             const linhas = (data || []).map(mapa.doRegistro);
             if (linhas.length) await IPP.db.putAll(storeName, linhas);
             resultado[storeName] = { recebidos: linhas.length };
@@ -11925,7 +12129,8 @@
         listarOrganizacoes, alterarOrganizacaoNuvem, criarOrganizacaoNuvem,
         adicionarDependenciaInfraestrutura, listarMapaInfraestrutura, removerDependenciaInfraestrutura,
         excluirContaUsuarioNuvem, resetarSenhaUsuarioNuvem, alterarEmailContaUsuarioNuvem, atualizarDadosCadastraisNuvem,
-        enviarStore, baixarStore, sincronizarTudo,
+        enviarStore, baixarStore, sincronizarTudo, excluirRegistroNuvem,
+        buscarCalendarioNuvem, salvarCalendarioNuvem, listarAreasNuvem, adicionarAreaNuvem, removerAreaNuvem,
         enviarAprendizado, baixarAprendizado, alterarMinhaSenha,
         ativarRealtime, pararRealtime, reativarRealtime,
         STORES_SINCRONIZAVEIS,
@@ -11990,11 +12195,28 @@
           // Primeira vez nesta instalação — semeia só 'Geral/Apoio' (já está em
           // AREAS_PADRAO) e persiste, pra não ficar recriando do zero a cada carregar().
           await salvarArea('Geral/Apoio');
-          return AREAS_PADRAO;
+        } else {
+          const nomes = salvas.map(a => a.nome);
+          AREAS_PADRAO.length = 0;
+          AREAS_PADRAO.push(...nomes);
         }
-        const nomes = salvas.map(a => a.nome);
-        AREAS_PADRAO.length = 0;
-        AREAS_PADRAO.push(...nomes);
+
+        // Item 2 da auditoria: lista de áreas compartilhada da organização tem prioridade
+        // sobre o cache local — sem isso, cada navegador podia ter um conjunto de áreas
+        // diferente (a que um admin cadastrou no próprio computador nunca aparecia pro
+        // resto da equipe). Se a nuvem ainda não tem nenhuma área além do fallback
+        // universal, mantém o que já carregou do cache local acima.
+        if (window.IPP && window.IPP.cloudSync && window.IPP.cloudSync.sessao()) {
+          try {
+            const daNuvem = await window.IPP.cloudSync.listarAreasNuvem();
+            if (daNuvem.length) {
+              AREAS_PADRAO.length = 0;
+              AREAS_PADRAO.push(...daNuvem);
+              // Guarda uma cópia local também — continua funcionando offline depois.
+              for (const nome of daNuvem) await salvarArea(nome);
+            }
+          } catch (e) { console.warn('[catalogoUsuarios] falha ao buscar áreas da nuvem, seguindo com o cache local:', e); }
+        }
         return AREAS_PADRAO;
       }
 
@@ -12028,6 +12250,10 @@
         if (AREAS_PADRAO.includes(limpo)) return false; // já existe — não duplica
         AREAS_PADRAO.push(limpo);
         await salvarArea(limpo);
+        if (window.IPP && window.IPP.cloudSync && window.IPP.cloudSync.sessao()) {
+          try { await window.IPP.cloudSync.adicionarAreaNuvem(limpo); }
+          catch (e) { console.warn('[catalogoUsuarios] área salva local, mas não propagou pra nuvem:', e); }
+        }
         return true;
       }
       async function removerArea(nome) {
@@ -12037,6 +12263,10 @@
         if (idx === -1) return false;
         AREAS_PADRAO.splice(idx, 1);
         await removerAreaDoBanco(nome);
+        if (window.IPP && window.IPP.cloudSync && window.IPP.cloudSync.sessao()) {
+          try { await window.IPP.cloudSync.removerAreaNuvem(nome); }
+          catch (e) { console.warn('[catalogoUsuarios] área removida local, mas não propagou pra nuvem:', e); }
+        }
         return true;
       }
 
@@ -12796,7 +13026,7 @@
           const btn = e.target.closest('[data-remove-recurso]');
           if (!btn) return;
           IPP.store.removeRecursoEspecial(btn.dataset.removeRecurso);
-          await IPP.db.remove('recursosEspeciais', btn.dataset.removeRecurso);
+          await IPP.db.removeSync('recursosEspeciais', btn.dataset.removeRecurso);
           render();
         });
         const listaAlocacoes = document.getElementById('re-lista-alocacoes');
@@ -12804,7 +13034,7 @@
           const btn = e.target.closest('[data-remove-alocacao]');
           if (!btn) return;
           IPP.store.removeAlocacaoEspecial(btn.dataset.removeAlocacao);
-          await IPP.db.remove('alocacoesEspeciais', btn.dataset.removeAlocacao);
+          await IPP.db.removeSync('alocacoesEspeciais', btn.dataset.removeAlocacao);
           renderAlocacoes();
         });
 
@@ -13231,7 +13461,7 @@
           const btn = e.target.closest('[data-remove-contato]');
           if (!btn) return;
           IPP.store.removeContatoEmail(btn.dataset.removeContato);
-          await IPP.db.remove('contatosEmail', btn.dataset.removeContato);
+          await IPP.db.removeSync('contatosEmail', btn.dataset.removeContato);
           render();
         });
         document.getElementById('usuario-novo-add-btn')?.addEventListener('click', cadastrarUsuario);
@@ -13928,7 +14158,7 @@
 
       async function remover(id) {
         IPP.store.removeCampoCustomizado(id);
-        await IPP.db.remove('camposCustomizados', id);
+        await IPP.db.removeSync('camposCustomizados', id);
         // Não apaga os valores já preenchidos nas OMs (task.camposCustom[id] fica órfão, mas
         // inofensivo — se o campo for recriado com o mesmo id isso nunca acontece de novo; se
         // for um id novo, o dado antigo só fica invisível, não se perde de verdade).
@@ -15541,6 +15771,9 @@
           function onMessage(e) {
             if (done) return;
             const data = e.data;
+            // Endurecimento: só aceita mensagem vinda DIRETAMENTE da janela-pai (o portal), nunca de
+            // outra aba/iframe qualquer — antes qualquer origem podia mandar {type:'ipp:auth'}.
+            if (e.source !== window.parent) return;
             if (data && data.type === 'ipp:auth' && data.user) {
               done = true;
               window.removeEventListener('message', onMessage);
@@ -15822,7 +16055,24 @@
         try {
           wireLogin();
           const embeddedUser = await tryEmbeddedLogin();
-          if (embeddedUser) { ssoMode = true; await loginAs(embeddedUser, { silent: true }); return; }
+          if (embeddedUser) {
+            // Endurecimento: ?ipp_user=nome e postMessage NÃO são autenticação (qualquer um digita
+            // na URL). Por isso o login silencioso nunca entra como administrador/gerente — esses
+            // perfis sempre passam pela tela de login normal (e-mail + senha, local ou nuvem).
+            let perfilAlvo = null;
+            try {
+              if (IPP.catalogoUsuarios) {
+                await IPP.catalogoUsuarios.carregar();
+                const cad = IPP.catalogoUsuarios.buscarPorNome(embeddedUser) || IPP.catalogoUsuarios.buscarPorEmail(embeddedUser);
+                perfilAlvo = cad ? cad.perfil : null;
+              }
+            } catch (e) { perfilAlvo = 'admin'; /* na dúvida, não entra silencioso */ }
+            if (perfilAlvo === 'admin' || perfilAlvo === 'gerente') {
+              console.warn('[IndustrialPlanner] Login silencioso ignorado para perfil privilegiado — use o login normal.');
+            } else {
+              ssoMode = true; await loginAs(embeddedUser, { silent: true }); return;
+            }
+          }
           showLogin(); // sem memória de navegador — pede o nome (e opcionalmente um backup) toda vez
         } catch (err) {
           console.error('[IndustrialPlanner] Falha ao iniciar:', err);
@@ -15843,6 +16093,25 @@
       document.addEventListener('DOMContentLoaded', boot);
     })();
   </script>
+<script>
+/* Menu superior: roda do mouse rola na horizontal, aba ativa sempre visível, sem máscara quando cabe tudo. */
+(function(){
+  function init(){
+    var vs=document.querySelector('.view-switch'); if(!vs) return;
+    function upd(){ vs.classList.toggle('no-overflow', vs.scrollWidth <= vs.clientWidth + 1); }
+    vs.addEventListener('wheel', function(e){
+      if(vs.scrollWidth<=vs.clientWidth) return;
+      if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ vs.scrollLeft += e.deltaY; e.preventDefault(); }
+    }, {passive:false});
+    vs.addEventListener('click', function(e){
+      var b=e.target.closest('button'); if(!b) return;
+      setTimeout(function(){ try{ b.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'}); }catch(_){} },0);
+    });
+    window.addEventListener('resize', upd); upd(); setTimeout(upd,1500);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
 
 </html>
